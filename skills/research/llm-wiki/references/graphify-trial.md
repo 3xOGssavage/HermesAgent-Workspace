@@ -36,6 +36,13 @@ Trial a Graphify knowledge-graph view of a markdown vault without ever touching 
 - Q67 (keep passing half even if the picture fails): PASS when the scan path works (AST found docs, counts match), even with zero semantic nodes.
 - Blocked-on-backend is not failed-on-merit: missing server/key is an environment hold with a named next step (start server, expose key, or defer), never a tool verdict.
 
+## Cross-pass cost + live rule (multi-run trials)
+
+- Unify cost across extract + label passes into one `cost.json`: per-run rows plus summed `total_input_tokens` / `total_output_tokens` — because per-pass numbers drift across reports and the audit needs one arithmetic.
+- Pin the live rule with the trial: re-run on vault change, outputs gitignored, backend pinned (base URL + model ID) — so a later re-run reproduces instead of drifting to a new backend.
+- Annotate tool markers: `built_at_commit` in tool output is the tool's internal graph-build marker, never the vault HEAD — say so in the report or the next audit misreads provenance.
+- When step-0 forces a backend swap, change "verbatim recipe" to "backend-substituted, justified" and record why — because claiming verbatim after a substitution poisons the audit trail.
+
 ## Vault-untouched law
 
 - No writes to the live vault, ever, from trial tracks. Hash-verify the source copy before and after; keep trial outputs in scratch with `no .obsidian` contamination rules.

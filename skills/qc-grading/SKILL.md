@@ -23,7 +23,10 @@ any subject (people, product, gameplay, montage).
 2. Run `scripts/qc_probe.py --video <path> --mode <short|long|sweep>`.
    It writes frames + `qc_report.json` (face boxes/scores,
    sharpness, brightness). Unreadable input exits non-zero with a
-   `QC-PROBE-FAIL` line instead of a traceback.
+   `QC-PROBE-FAIL` line instead of a traceback. Machine pre-check
+   for renders: `vendor/reelforge-qc/clip_qc_wrap.py <slug> [--only
+   <mid>]` runs the 1fps strip gate (blank/frozen/low-contrast)
+   after render and writes `strip-qc.json` — fail blocks shipping.
 3. Grade each frame against the owner bar: whole faces (or whole
    subject for non-people: product readable, gameplay HUD intact),
    whole burned-in text, no blur below threshold, no empty frame,
@@ -58,3 +61,13 @@ any subject (people, product, gameplay, montage).
   a sane duration before it counts.
 - Re-grade after ANY render (new visual, new composition, new text
   positions) — caches strand old frames.
+- Validate the probe itself before trusting a batch: assert the
+  report schema (required keys, score ranges), confirm one known
+  face frame scores a box, and confirm unreadable input exits
+  non-zero with a one-line reason instead of a traceback. Every
+  automated metric earns trust against ground-truth fixtures first:
+  a black video must FAIL the blank check, a still-image video must
+  FAIL the frozen check, a real clip must PASS — and thresholds must
+  match the actual pixel range (limited-range black reads ~16, not
+  0). When ffmpeg numbers look wrong, check which stream they came
+  from: stats print to stderr, not stdout.

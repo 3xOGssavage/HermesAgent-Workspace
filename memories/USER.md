@@ -4,13 +4,11 @@ Video editor (long+short); Shorts/Reels/TikTok/FB/X + long YouTube; English-only
 §
 Two-track video business: Whose pay clipping + own platform money; free/open-source only.
 §
-Works till ~2am; heavy jobs daytime ~11am.
-§
-Tavily first for all web work; fallback built-in search.
+Late nights (~2am); heavy jobs daytime.
 §
 Never guess: verify via Tavily first; admit mistakes plainly plus give proven fix.
 §
-Plain terminal; boxes only when needed; short sections, no long walls.
+Plain terminal; short sections.
 §
 Bitwarden for secrets; pointer-only rule. 10K-char cap.
 §
@@ -24,10 +22,12 @@ Finish every setup fully tested; ask for whatever is needed.
 §
 Own keys per agent, never share between me and Neocoder.
 §
-Only opencode+hermes skills; confirm before any delete.
+Only our skills; confirm before any delete.
 §
 Slow step-by-step verification; single continuous runs; both agents strict equals.
 §
-Tavily: search adv depth, 20 results, raw; extract adv; crawl/map depth 5 breadth 80.
+Tavily first: adv search 20/raw, extract adv, crawl/map 5x80; fallback built-in.
 §
-Works late nights.
+Browser Brave; editor VS Code; close VALORANT before GPU renders.
+§
+Screens: left -1936,250, right no flag.

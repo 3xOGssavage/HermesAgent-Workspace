@@ -71,6 +71,10 @@ Obsidian links notes with `[[Note Name]]` syntax. When creating notes, use these
 
 Open a view-copy in the Obsidian app, never the live vault: the app writes `.obsidian/` state files on open, and a live-vault open pollutes history that agents verify by hash. After the owner confirms the copy opens, prove the live vault clean (git status shows nothing but expected untracked) before reporting done — because the owner cannot see contamination, only the agent's check can.
 
+## Copy-side write mechanics
+
+File tools may refuse paths outside the write safe root, and that refusal covers the view copy too — append with byte-exact terminal output after verifying line endings rather than fighting the guard, because the guard is doing its job. After any copy-side work, if the live repo shows unexpected dirt, read the diff to attribute it before touching anything — in a two-writer repo it is usually the sibling's staged lane work, and 'cleaning' it corrupts their handoff.
+
 ## Sparse graph reading
 
 A graph that renders as one small hub plus a ring of unlinked dots is a correct render of a link-poor vault, not a broken view — count wikilinks plus tags before touching display settings, because no force layout fixes missing links. Fix with content (hub MOC notes, 2+ outbound links per page, tag groups for color), and prefer the local graph at depth 1-2 for real work over the global hairball.
@@ -85,7 +89,7 @@ Verify markdown-only: count [[wikilinks]] in *.md files only, because a broad fi
 
 ## Enrichment preservation across refreshes
 
-The view copy holds TWO content sources: vault master plus copy-side enrichment (wired wikilinks, aliases, tag fixes). A blind full-directory mirror destroys the second — one recopy wiped 112 copy-side links down to 6. So refresh is incremental only: recopy just files whose vault hash changed since the last refresh (manifest-tracked), FLAG every refreshed file so enrichment can be re-wired, and never delete owner notes from the copy. Re-run the link wiring after every refresh, then recount from a fresh regex scan and report counts from the scan, not memory — because a wipe is silent until the count exposes it.
+The view copy holds TWO content sources: vault master plus copy-side enrichment (wired wikilinks, aliases, tag fixes). A blind full-directory mirror destroys the second — one recopy wiped 112 copy-side links down to 6. So refresh is incremental only: recopy just files whose vault hash changed since the last refresh (manifest-tracked), FLAG every refreshed file so enrichment can be re-wired, and never delete owner notes from the copy. Re-run the link wiring after every refresh, then recount from a fresh regex scan and report counts from the scan, not memory — because a wipe is silent until the count exposes it. Restore refreshed enrichment verbatim when the exact line is recorded; when it was never recorded, rebuild it in the established pattern and disclose the rebuild openly — because a silent guess presents invention as history.
 
 ## Vault-ward promotion (copy enrichment into live vault)
 

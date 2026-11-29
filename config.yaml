@@ -2560,4 +2560,6 @@ approvals:
 command_allowlist:
   - cua:click:foreground
   - cua:focus_app:background
+  - cua:key:background
   - cua:set_value:background
+  - script execution via -e/-c flag

@@ -25,7 +25,7 @@ Evidence sweeps over websites: multi-viewport capture, human-like handpass, funn
 - `git fetch` and confirm local HEAD equals origin; confirm tracked tree clean. Never rebase or force-push a shared branch without owner word plus idle-partner check.
 - Confirm disk headroom and rig deps installed before long runs.
 - Re-derive the resume point from the progress ledger files themselves (row counts, queued/pending markers) after any pause or context compaction — handoff text goes stale and claims remaining work the ledger shows done; files on disk win over remembered status.
-- Starting a new batch: scaffold per `references/batch-bootstrap.md` (mirror-freeze roster, liveness sweep, delta, ledger, bootstrap commit) before site 01.
+- Starting a new batch: scaffold per `references/batch-bootstrap.md` (mirror-freeze roster, liveness sweep, delta, ledger, bootstrap commit) before site 01. Fresh (non-mirror) rosters go through `references/candidate-list-research.md` first, then the same freeze.
 - Capture patterns, not files: live-rig evidence plus anim-dump beats bulk site downloads — saved copies go stale, don't transplant across stacks, and bloat the dossier; reach for full-page snapshots only on explicit owner request for a specific recipe question — and then use SingleFile CLI (local, scriptable, one self-contained file); third-party downloader sites were evaluated and rejected as a standard path.
 
 ## 2. Capture (headed browsers need a foreground terminal)
@@ -72,6 +72,8 @@ Evidence sweeps over websites: multi-viewport capture, human-like handpass, funn
 ## 6. Ledger, commit, push
 
 - Update the progress-ledger row in the same turn the writeups land; stage explicit file paths (fingerprints, notes, logs) — never directories: a directory add sweeps stray temp/probe files into the commit — and never media dirs.
+- Close a batch only on two checks: zero queued rows in the ledger AND a writeup file present in every site dir; append the CLOSE line to the ledger and commit it — a batch is done when the ledger says so, never when memory says so.
+- Prove closure with parallel read-only subagent audits, not self-counts: one task per batch (or per mirror pair for fidelity checks) returning compact JSON {batch, totals, done/queued rows, site dirs, NOTES count, close marker, gaps}; any queued row or missing NOTES keeps the batch open, and cited audit numbers are what make a done-claim stick. Re-audit only the delta after incremental work — a full re-audit after every step burns runs without producing new facts.
 - One commit per batch in final history: per-site commits allowed mid-run, squash at batch end via rebase, verify tree-diff empty vs pre-squash tip, push with `--force-with-lease`.
 
 ## 7. Recipe cards

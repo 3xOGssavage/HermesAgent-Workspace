@@ -26,6 +26,15 @@ Companion to the shared-workspace nightly-backup step. Copy the pattern, adjust 
 
 Under `$ErrorActionPreference = 'Stop'`, a native command writing to stderr through a `2>&1` pipeline throws — so a harmless git warning (CRLF notices, progress lines) aborts the whole job and the catch logs the warning text as the failure. Scope `$ErrorActionPreference = 'Continue'` around every native git call, restore it immediately after, and check `$LASTEXITCODE` explicitly after each mutating call (add, commit, pull, push) with a throw carrying your own message. Never rely on the catch block to detect native failures, and never let the script exit silent on a nonzero exit code the preference shim swallowed.
 
+## Encrypted off-disk archive verification (RAR5 + password + Drive pattern)
+
+For the monthly encrypted off-disk copy (RAR5, AES-256, filename encryption, password typed only by the owner live, uploaded to Drive, password in Bitwarden): verify without ever seeing or asking for the password.
+
+- Confirm RAR5 by signature bytes, not by extension: first 8 bytes must be `Rar!\x1a\x07\x01\x00` (read them with a byte read, never by opening the archive).
+- Confirm filename encryption by listing without the password: run the list command with stdin closed (`</dev/null` or equivalent). A correctly locked archive demands the password and aborts instead of listing — that refusal IS the proof. Never type or paste any password to test it.
+- After the owner packs it wherever the dialog defaults, move it to the agreed location with a file/move tool and compare byte counts before and after; re-list the destination to confirm nothing was left behind.
+- The same-PC unpack check happens in a brand-new folder, never over the live tree; delete the check folder when files open fine.
+
 ## Failure alerts (Discord webhook)
 
 - Post alerts with `Invoke-RestMethod` carrying an explicit browser-style `-UserAgent`: Discord's edge returns 403 to bare-script requests (Python urllib default, PowerShell default), so a stored-good webhook tests fine from a browser and fails from the job — the fix is the header, not a new webhook. Always live-test the post once and read the channel before relying on it; regenerate the webhook only if the headered post still 403s.

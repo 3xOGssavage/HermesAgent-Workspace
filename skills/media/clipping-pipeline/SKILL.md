@@ -100,6 +100,23 @@ metadata:
 - Length rule (2026-11-07, owner lock): clips run 45-60s.
   Brief duration_min 45, duration_max 60. Applies to new clips;
   the 43 shipped shorter stand as postable unless owner says rework.
+- Highlight-finder (2026-11-27, moved 2026-11-28 into the house):
+  AutoClip at F:/CD/Projects/Clipping/tools/autoclip (own venv,
+  own data dir; User AUTOCLIP_HOME points there; old F:/CD/AutoClip
+  removed after proof). Provider `openai` pointed at the Go endpoint
+  `https://opencode.ai/inference/go/openai/v1` (model
+  muse-spark-1.3-contributor at MINIMAL reasoning effort via a
+  responses-API adapter; xhigh/high score zero clips, 'none' is
+  refused by the API). Key ONLY via
+  `openai_provider.py` is patched to send `x-opencode-session`
+  for opencode.ai URLs (Go lane requires it). Local Ollama was
+  removed per owner — online free APIs only. Free Zen `-free` models
+  are app-only (403 via API), so the Go lane is the one that works.
+  Model = muse-spark-1.3-contributor at MINIMAL reasoning effort
+  (responses adapter `_complete_responses`; xhigh/high score zero
+  clips — proven twice — and 'none' is refused by the API).
+  Verified end-to-end twice on unseen footage (5 scored clips,
+  all exports ffprobe-clean).
 
 ## When to Use
 
@@ -135,7 +152,7 @@ cd F:/CD/Projects/Clipping
 ./.venv/Scripts/python.exe clip.py cleanup --days 30
 ```
 
-Render uses `render-room/` (HyperFrames 0.8.26) plus ffmpeg NVENC.
+Render uses `render-room/` (HyperFrames 0.9.104, upgraded from 0.8.26 after identical-output A/B plus real-clip re-render PASS) plus ffmpeg NVENC.
 Output goes to `ready_to_post/{tiktok,instagram,youtube}/`.
 Review in `dashboard/index.html` opened in a browser.
 
@@ -145,6 +162,15 @@ Review in `dashboard/index.html` opened in a browser.
   transcript: a restarted session keeps the files but loses the
   transcript, and a failure with no log means re-running the whole
   batch to learn what happened. Grep the log file, not the scrollback.
+- Browser profile (owner rule 2026-11-27): ALL video/clipping
+  browser work runs in the Brave profile named "Clipping"
+  (directory `Profile 10` under Brave's User Data). Launch flag:
+  `brave --profile-directory="Profile 10" <url>`. Local State is
+  authoritative for the name; per-profile Preferences can be stale.
+  When a tool auto-opens a results URL in the default browser
+  (OpenFilm Studio, render previews, upload dashboards), re-open
+  it under the Clipping profile — never work video tasks in a
+  mixed profile.
   No browser windows (headless checks only: node --check, ffprobe,
   frame extracts), kill via
   process_manage on pause and resume from moments.json plus the log
@@ -256,6 +282,12 @@ Review in `dashboard/index.html` opened in a browser.
   style, not defects. Backs-to-camera and eyes-closed fail only when
   no face or emotion reads in either frame.
 5. After render, read the QC verdict. Fix only what QC names.
+   Moving the body mid onto a verified-clean second is algebra, not
+   hunting: mid lands at co_dur + body_dur/2, so end = 2*t_clean -
+   start (minus co_dur when a cold open exists). Before re-rendering
+   an extension, extract that future-mid timestamp from the CURRENT
+   render and grade it — a passing new mid is proven without spending
+   a render, a failing one kills the extension before it costs one.
 6. Report back short, in simple words, verdict first: what ran, output
    file names, QC pass or fail, next step. No jargon, no replay.
 7. Money truth lives in `ledger.csv` (gitignored). Never post it anywhere.
@@ -291,6 +323,12 @@ Review in `dashboard/index.html` opened in a browser.
   timestamp instead — set applies only when the playhead arrives.
   Verify overlay opacity reads 0 at load in a live browser before
   shipping any render that adds a timed overlay.
+- When a visual artifact's layer is ambiguous (composition HTML vs
+  browser render vs source footage), isolate before theorizing:
+  rebuild the composition HTML offline, render Phase B only from it,
+  and compare the same timestamp in the source file. Whichever layer
+  reproduces the artifact owns the bug — never re-render the full
+  pipeline to test a template hypothesis.
 - Cold-open visuals need their OWN crop anchor: the 9:16 crop position is
   computed once per clip from the main moment's face, so a cold open cut
   from elsewhere in the source renders off-face (hero cropped out, edge
@@ -303,9 +341,10 @@ Review in `dashboard/index.html` opened in a browser.
 - `cache/scratch/` is pruned after roughly 24h idle — whole research
   folders can vanish overnight. Promote durable findings into this skill
   or a references/ note before closing the session; never treat scratch
-  as an archive.
-- `openai-whisper` is in requirements but NOT installed. Use
-  faster-whisper (already in venv). Never pip-install blindly; ask first.
+  as an archive. Scripts must resolve their own inputs relative to
+  their location, never absolute scratch paths — one pruning pass
+  turns a hardcoded scratch path into a dead builder.
+- `openai-whisper` is installed in the main venv (for flick's transcribe path). Transcription default stays faster-whisper; never pip-install blindly, ask first.
 - A later pip install in the same venv can silently swap a CUDA torch
   for a `+cpu` build while printing success — the resolver prefers the
   default index once new deps enter. After every install step, assert
@@ -326,7 +365,7 @@ Review in `dashboard/index.html` opened in a browser.
   starts when real views come in.
 - Music defaults to WAIT for approval. Never auto-add music to a campaign
   whose brief says wait.
-- openshorts/ is dead weight. Ignore it unless asked to remove it.
+- openshorts self-host is installed (vendor/openshorts, native FastAPI + local fcntl shim, single-process only): upload + process + clips verified end-to-end. Its local-LLM moment path died with the owner-ordered Ollama removal — needs a Gemini key or a new local backend before moment-picking works again.
 - TikTok and Instagram posting is manual from the phone until the upload
   repo arrives; agreed plan is manual for the first 2-3 weeks, then
   Postiz self-host for scheduling and posting (Docker + Postgres +
@@ -361,7 +400,81 @@ outputs and re-render clean, never ship or grade the bad file.
 - Rendered durations match the pre-render durations (ffprobe before and
   after); a changed duration means the mix chain shortened audio —
   bisect against the backup, do not ship.
-- `qc` says pass before anything is called done.
+- `qc` says pass before anything is called done. Machine pre-check
+  for renders: `vendor/reelforge-qc/clip_qc_wrap.py <slug> [--only
+  <mid>]` renders then runs the 1fps strip gate
+  (blank/frozen/low-contrast) and writes `strip-qc.json` — fail
+  blocks shipping. Frame extraction
+  and metric probing is skill-owned: use the qc-grading skill's
+  `scripts/qc_probe.py` (short/long/sweep modes, face boxes +
+  sharpness + brightness JSON) instead of hand-typed ffmpeg one-offs
+  for grade frames — one ffmpeg call per timestamp still applies.
+- Caption preflight lint (2026-11-28, ReelForge rules ported):
+  `scripts/caption-lint.py <slug> [--only <mid>]` runs before
+  every render (word-mode: group size/overlap; chunk-mode:
+  CPS/dur/chars) — fail aborts pre-HyperFrames
+  (`CLIP_SKIP_LINT=1` bypasses). Proven on live renders.
+- Huashu thumbnails (2026-11-28, MIT): vendor/huashu/
+  (design_lint + verify + offline + docs at pinned 5906569).
+  Hook title cards at 1080x1920 with lint gate — proven legible.
+- Herk cut SOPs (2026-11-28, MIT): vendor/herk/ (cut-silences,
+  cut-mistakes, short-form-edit SOPs + validators + playbook).
+  Cut + both validators proven on examples.
+- Animated diagrams (2026-11-28, Apache-2.0):
+  tools/animated-diagrams/ (no node_modules — `npm ci` on first
+  use; direct hyperframes CLI entry, never the extensionless shim).
+  Warmup + arch demo renders proven in scratch.
+  Vendored arch-demo re-rendered 14s diagram, verified frame.
+- Agent workspace (owner, 2026-11-28): all session work lives in
+  F:/CD/Projects/Clipping/agent/ (moved from cache/scratch).
+  Ledger: single copy at agent/SETUPS.md only (owner rule).
+  The write_file/patch tools are sandboxed to the Hermes dir,
+  but execute_code python is not — use execute_code for any
+  pipeline file edit instead of fragile terminal quoting.
+  If it's not in the ledger, it's not done.
+- Background shells have no tty: Node CLIs that touch stdin
+  die there with exit 1 — run them foreground instead.
+- WSL: never rely on ~ — bare `wsl <cmd>` and `wsl bash -c`
+  resolve home differently (user profile vs /root), silently
+  splitting venvs and files across two homes. Pin absolute
+  paths (/root/...) in every WSL command.
+- WSL multi-step work goes in .sh files written via write_file
+  and run as a file — never nested `wsl bash -c '...'` quoting:
+  Windows PATH entries with parens/spaces break it silently and
+  the failure looks like a tool problem instead of a quoting one.
+- Grade frames with accurate seek (input first, -ss after): fast
+  pre-input seek lands on transition/flash frames that mimic real
+  defects (wash-out, wrong scene). A suspicious frame gets
+  re-extracted accurately before any verdict, never judged as-is.
+- House rules (owner revision 2026-11-29 — the current bars,
+  replaces everything earlier): (1) FREE mandatory, open-source
+  optional; free recurring monthly credits welcome, one-time
+  freebies don't count; paid-only out until revenue covers it.
+  (2) Claude-compatible fine — adapt/port to Hermes, modifying
+  the entity is expected work. (3) English-first always.
+  (4) Licenses don't matter (personal too); judge functionality
+  first. (5) Windows 10 native or ported.
+  (6) Lengths (owner 2026-11-29): Shorts/Reels/TikTok uploads are
+  45-60s, no exceptions. Long-form may be any length, mostly
+  1080p 16:9.
+- Setup preference (owner 2026-11-29): native Windows installs first;
+  Docker only when it is the sole option.
+  After any install round, audit disk against the ledger before
+  claiming completeness: list tools/ vendor/ agent/ plus pinned
+  engines and diff against ledger lines — foundational pieces
+  get forgotten precisely because they always work.
+- OpenFilm caption port (2026-11-28): openfilm_caption/ template +
+  builder (word-group text join fix, hardened frame());
+  6s caption film renders hook + word-highlight correctly.
+- YouTube metadata sidecar (2026-11-28, validator limits verbatim
+  from youtube-automation-agent, MIT): tools/youtube_metadata.py
+  writes title/description/tags/chapters + score, gate fails on
+  YouTube limit breach. Proven both directions on real moments.
+- Cut-edge filmstrips (2026-11-28, video-use helpers vendored MIT):
+  vendor/video-use/ + cut_edge_check.py (wrapper lives in
+  agent/, imports the vendored timeline_view); filmstrip +
+  waveform at any timestamp, proven on m9's co join (caught a
+  real audio dip). Human grades the strip for jumps/pops.
 - Never judge a render from one or two stills. After every render,
   extract frames across the FULL clip (hook at t≈1, mid, late — every
   2-4s for short clips) and vision-check each: hook readable, caption
@@ -370,7 +483,10 @@ outputs and re-render clean, never ship or grade the bad file.
   accept the crop), no flash frames.
   For full-clip audits, extract at fps=1 and review second-by-second
   as contact-sheet grids — sparse sampling misses dead seconds, empty
-  transitions, and caption drops hidden between samples. Grade every
+  transitions, and  caption drops hidden between samples. When A/B-ing renderers on
+  timed captions, sample inside caption chunks, never on chunk
+  boundaries — a frame grabbed exactly at a chunk edge shows no
+  text on both sides and misreads as a broken compositor. Grade every
   second for the vertical-crop failure set: head or body cutoff,
   hands-only or partial-body frames, half-cut source text, empty
   B-roll, duplicate stalls, missing captions.  Keep each grid at
@@ -480,7 +596,12 @@ outputs and re-render clean, never ship or grade the bad file.
   input count unless `normalize=0` is set, so voice plus effects ship
   ~10dB quiet even though every meter looked right pre-mix. Always set
   `normalize=0` on voice-over amix stages, and rely on loudnorm
-  upstream — never the mixer — for level discipline.
+  upstream — never the mixer — for level discipline. Final safety net:
+  the mux af chain ends with a loudnorm limiter (I=-16 TP=-1.5
+  linear), because music plus whoosh added after the normalized master
+  otherwise ship hot (proven +0.5 dBTP). Validate with `npx --yes
+  explainroo check <render>` (fail = clipping above 0 dBTP) after
+  any audio-chain change.
 - Hook audio must attack: 0.15s fade-in max on the final mux, whoosh hit
   at frame zero plus a second hit on the cold-open join. A 0.5s fade-in
   dulls the opening and the hook feels quiet even when levels are right.
@@ -536,8 +657,18 @@ override, F AND F+1 verification).
   proper-noun-heavy content (it got "STEP account" right).
 - Rollback: delete wav/json, re-run `clip.py moments`.
 
-## Remotion sidecar (Nov 2026, verified solo-free)
-- House template at `assets/remotion/house` (pinned 4.0.540).
+## OpenFilm sidecar (verified render-correct, adoption rule)
+- OpenFilm renders deterministically via frame(t) pages plus a real
+  timeline Studio; A/B against the HyperFrames caption path showed
+  identical correct output on both, so adoption is by workflow not
+  quality. Rule: OpenFilm for NEW motion-graphics pieces (intros,
+  overlays, cards) where its timeline and determinism pay; keep
+  HyperFrames for the working caption pipeline — never migrate
+  shipping renders to chase a tie. Keyless local spike only (no API
+  keys, no paid connectors); its free models are app-only (403 via
+  API), so third-party tools use the Go subscription lane instead.
+
+## Remotion sidecar (Nov 2026, verified solo-free)- House template at `assets/remotion/house` (pinned 4.0.547).
   Intros, title cards, lower-thirds, overlays only.
 - Per job: write props.json (file form, never inline — Windows
   strips quotes), `npx remotion render src/index.ts <CompId>

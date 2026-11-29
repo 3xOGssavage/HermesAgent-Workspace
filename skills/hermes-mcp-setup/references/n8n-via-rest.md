@@ -24,3 +24,9 @@ Companion to the n8n connect bullet in SKILL.md (that covers the MCP door). This
 - Regular node type `n8n-nodes-tavily.tavily`; agent-tool variant ends with `Tool` and needs node major >= 2 for tool features.
 - Search call shape: resource `search`, operation `query`, params `query`, `topic` (`general`/`news`/`finance` — finance exists for market work), plus depth/range knobs. Let the model fill the query with the fromAI expression format rather than a fixed string.
 - Credential block shape: `{"tavilyApi": {"id": ..., "name": ...}}` picked from the instance credential list — confirm the credential is actually attached to a used node before relying on it.
+
+## Node shapes (verified defaults that bite)
+
+- SplitInBatches outputs are [done, loop] (not loop-first).
+- Code node defaults to runOnceForAllItems, so per-item JS needs an explicit mode.
+- Switch v3.4 uses rules.values with renameOutput; Wait uses resume=timeInterval.
