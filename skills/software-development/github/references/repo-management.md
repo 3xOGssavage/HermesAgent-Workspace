@@ -142,6 +142,8 @@ curl -s -X POST \
   -d '{"owner": "'"$GH_USER"'", "name": "my-new-app", "private": false}'
 ```
 
+When an MCP-created repository reports a default branch but Contents returns “This repository is empty,” treat the branch name as metadata, not an initialized commit. Bootstrap it with a harmless README through the Contents tool in the already-approved repo, and read it back. For the MCP Contents and batch-push tools on this setup, pass plain file text, not base64; the server handles encoding. Use base64 only for the raw GitHub Contents REST request. Verify the intended commit and file blob SHA after pushing.
+
 ## 3. Forking Repositories
 
 **With gh:**

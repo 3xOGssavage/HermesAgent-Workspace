@@ -71,13 +71,22 @@ pipeline, or wiring it to real work.
 - Pass third-party keys via environment per run, never write them
   to config or data files: after wiring, grep the install for the
   key value and require zero hits on disk, or the secret has
-  silently persisted where backups and logs can carry it.
+  silently persisted where backups and logs can carry it. A key the
+  owner pastes in chat stays visible to chat readers — once wired
+  and proven, offer rotation (revoke in the provider dashboard,
+  reissue, rewire) instead of leaving the exposed value live.
 - When the owner narrows scope mid-task, halt adjacent installs at
   once and finish the approved items — side quests burn the window
   the approved work needed.
 - Re-checks are diffs, not fresh vets: compare upstream HEAD,
   releases page, and raw LICENSE against the ledger entry;
   unchanged entries keep their verdict with a fresh date.
+  When the owner changes the rules (new ban, new allowance),
+  re-check rejects with one targeted question instead of a full
+  re-vet: 'can it run compliant under the new rule?' — a cloud
+  endpoint, header patch, or provider swap flips more rejects
+  than any feature comparison, so check the compliance door
+  first and stop there if it opens.
   Read the license text itself every time — never trust memory
   of which license a repo carries. Cross-check the releases page
   against the tags list — the releases index renders stale and

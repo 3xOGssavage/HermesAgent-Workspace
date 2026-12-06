@@ -11,18 +11,18 @@ order matters more than the commands.
    files), runtime junk (caches, logs, sessions, state DBs, checkpoints,
    backups, tool downloads, installs), regenerable maps, and chat history
    or pasted-content dirs.
-2. Migrate every plaintext secret already in tracked config to the secrets
-   file plus `${VAR}` references in config, then re-verify: a secret moved
-   after the first commit lives in history forever.
-3. Scan staged files for secret-shaped strings (API key prefixes, JWT
-   segments, bearer tokens) before the first commit; if anything leaked
-   into local history, delete `.git` and re-init — safe only while nothing
-   was ever pushed.
+2. Keep workspace memory, session history, and other private data out of public backups. Prefer local or owner-approved encrypted backups for that material; put only an explicit allowlist of non-private files in publishing scripts. Move credentials to owner-controlled secret storage and keep variable references in tracked config; an old commit may still contain the value.
+3. Scan staged files locally for secret-shaped strings (API key prefixes, JWT segments, bearer tokens) before pushing. Never print suspected values, delete `.git`, or rewrite history without separate owner approval. If a suspected secret was pushed, have the owner revoke or rotate the affected credential; a history cleanup does not revoke it.
 4. Verify remotes, auth, and scope BEFORE pushing: a fresh private repo
    plus a token without access to it fails the same way an expired token
    does. Read the full server error body, not the summary line.
 5. Verify the remote shows the commit after pushing (`ls-remote`), never
    assume the push landed.
+
+## Public exposure check
+
+- Confirm public visibility and an exact file path via anonymous GitHub repository metadata and Git tree listings. Do not open or copy the file to verify exposure. Check reported forks by their tree metadata; matching blob IDs prove matching file bytes, while absence from a default tree says nothing about older refs or clones. Never publish links to the exposed file in alerts.
+- On owner approval, pause the publishing job before another run and verify a private backup remains readable. Separately scope containment of the existing public copies. A private visibility change does not make public forks private, and a tip-only removal does not purge older commits. Follow GitHub's sensitive-data cleanup and repository-visibility docs; do not claim all copies are gone.
 
 ## Pitfalls
 

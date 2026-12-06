@@ -190,11 +190,11 @@ terminal(command="opencode stats --days 7 --models anthropic/claude-sonnet-4")
 
 ## Agent Modes (plan, build, subagents)
 
-Build is the default worker with full edit and shell access and implements changes. Plan is read-only exploration that proposes steps without edits. Tab switches between them in the TUI and --agent selects the mode for run commands. Subagents such as reviewer, tester, explorer, and fixer run with edit denied for one job each. Use plan for diagnosis and proposals and build for implementation. Explain modes in plain words with no code fences when the owner asks, because the owner reads in a plain terminal and is a partial coder.
+Build is for changes; Plan is for exploration. A role name is not a safety guarantee: OpenCode V2 Plan can write plan files, and child agents use their own permissions. Check the installed version and its effective rules. For a true review-only setup, explicitly deny writes and unrestricted shell actions, restrict out-of-project access, and check those denials with harmless fixtures in an isolated workspace before relying on them. Tab switches roles in the TUI; `--agent` selects the role for run commands. See https://opencode.ai/docs/agents and https://opencode.ai/docs/permissions.
 
 ## Sibling Handoffs (Neocoder runs this same opencode setup)
 
-Neocoder handles any coding project, not only its main portal project — never assume portal-only scope from its default workdir. When writing a task prompt for the sibling agent: state end-state plus required proof (exact diff, per-server test table, live listing), never step-by-step instructions — it plans its own house better than it follows yours. Name the stop conditions (needs a key, a login click, a restart) and where to halt instead of guessing. One verification round of its evidence closes the loop; a second opinion model adds nothing over live tests. When the user explicitly excludes Neocoder and says only Neohelper does the task, do the work directly and never delegate or offer handoff — an excluded sibling stays out to keep its workspace clean.
+Neocoder handles any coding project, not only its main portal project — never assume portal-only scope from its default workdir. When writing a task prompt for the sibling agent: state end-state plus required proof (exact diff, per-server test table, live listing), never step-by-step instructions — it plans its own house better than it follows yours. Name the stop conditions (needs a key, a login click, a restart) and where to halt instead of guessing. One verification round of its evidence closes the loop; a second opinion model adds nothing over live tests. When the owner keeps the harness projects separate or explicitly excludes Neocoder, do not launch it, assign work to it, or ask the owner to relay a handoff. Mark any pending handoff withdrawn. Continue in Neohelper's scope; if implementation is blocked without Neocoder, report that instead of routing around the owner's decision.
 
 ## Motion Graphics Video (free code-to-video)
 
@@ -204,7 +204,8 @@ Treat Claude-style motion graphics as code plus local render, not text-to-video 
 
 - Interactive `opencode` (TUI) sessions require `pty=true`. The `opencode run` command does NOT need pty.
 - `/exit` is NOT a valid command — it opens an agent selector. Use Ctrl+C to exit the TUI.
-- PATH mismatch can select the wrong OpenCode binary/model config.
+- PATH mismatch can select the wrong OpenCode binary/model config. Pin the binary and check that version's `run --help`; V1 documents a separate `--variant`, while V2 documents `--model provider/model#variant`. See https://opencode.ai/v1/docs/cli and https://opencode.ai/docs/models.
+- For upgrade benchmarks, isolate the server, config, sessions, and task tree before starting either arm; a V2 private server (`run --standalone` on supported builds) does not by itself isolate storage, and V1/V2 share config locations. Never run a candidate against production state. Use a fresh synthetic tree per run and pair old/new with the same model, prompt, and grader; test any model swap separately so you do not credit the setup for the model's improvement. See https://opencode.ai/docs/cli and https://opencode.ai/docs/migrate-v1.
 - If OpenCode appears stuck, inspect logs before killing:
   - `process(action="log", session_id="<id>")`
 - Avoid sharing one working directory across parallel OpenCode sessions.

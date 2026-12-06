@@ -33,6 +33,14 @@ any subject (people, product, gameplay, montage).
    no backs unless the action reads, no edge slivers of people.
 4. For stitched pairs: ALWAYS instruct the grader to ignore the
    center seam and judge outer edges only.
+4b. For style A/B (two renders of the same clip): build side-by-side
+   pairs at identical timestamps (hook t≈1 + mid) with PIL paste and
+   a divider — never ffmpeg tile. Label sides neutrally (LEFT/RIGHT,
+   never the style names) and ask per-item verdicts (reads faster /
+   premium feel / clipping) so the grader compares presentation, not
+   content. Sample mids inside caption chunks, never on chunk edges.
+   Ship a challenger only on readability wins; a trust-feel win alone
+   keeps the incumbent.
 5. Verdict per clip: PASS only if hook AND mid pass. Fails get a
    defect class (face-cut, text-cut, empty, blur, backs, sliver,
    baked-subs, graphic) + the fix pattern it maps to.
@@ -54,6 +62,11 @@ any subject (people, product, gameplay, montage).
   content frames — grade t=1 and dur-1, not t=0.
 - Probe frames are evidence, not verdicts: metrics filter, the bar
   decides. Borderline frames always get an owner-bar read.
+- Stills prove no-regression, never motion improvement: a before/after
+  still pair that both pass says the change broke nothing, not that an
+  ease/pop/overshoot feels better. Motion claims need frame sequences
+  across the move or owner eyes on playback — without either, report
+  feel unverified and let the owner decide.
 
 ## Verification
 

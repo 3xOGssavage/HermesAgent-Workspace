@@ -172,6 +172,13 @@ CI Failed
 └── Timeout → investigate perf (may need user input)
 ```
 
+## Verify a one-time private run
+
+0. Before staging a new workflow, validate the exact file with a workflow-aware checker, not a generic YAML parser. Check each expression against GitHub's [context availability table](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#context-availability): `runner.temp` is available in a step's `env` or `run`, not the job-level `env`. Do not use the one approved dispatch to test workflow syntax.
+1. Use manual dispatch only. Check the branch and workflow commit before dispatch: a matching file hash proves the workflow is staged, not that it ran. If you lack an approved authenticated dispatch route, give the owner the workflow link and verified branch for one manual run. Do not rerun it without approval.
+2. Use `gh run view <RUN_ID> --json workflowName,event,headBranch,headSha,attempt,status,conclusion,jobs,url` (or equivalent authenticated read) to match the approved workflow, revision and attempt. Check that the intended job and test step executed, not only that the workflow turned green; steps can be skipped or allowed to fail. Read the test's summary or logs for its own pass evidence.
+3. Keep a short receipt with the verified commit, run link and attempt, test outcome, and what the run did not prove. A missing or mismatched receipt is unconfirmed, not a reason to trigger another run.
+
 ## Re-running After Fix
 
 ```bash

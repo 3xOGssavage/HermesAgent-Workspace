@@ -350,7 +350,9 @@ Never fix bugs without a test.
 - **Testing mock behavior instead of real behavior** — mocks should verify interactions, not replace the system under test
 - **Testing implementation details** — test behavior/results, not internal method calls
 - **Happy path only** — always test edge cases, errors, and boundaries
-- **Brittle tests** — tests should verify behavior, not structure; refactoring shouldn't break them
+- **Brittle tests** — tests should verify behavior, not structure; refactoring shouldn't break them. Assert minimums, never exact counts, for registries designed to grow (formula banks, SKU lists, rule sets): an exact-count assert turns every legitimate addition into a red suite and trains the team to bump numbers instead of reading failures
+- **Regression suites in temp dirs** — keep the suite in a committed repo path, never in a scratch/temp dir with retention pruning: a pruned suite reads as green-by-absence on the next run; when a lost test must be rewritten, assert only behavior just observed on the live module (two inputs producing different verdicts), never remembered semantics — a guessed assertion inverts silently
+- **Naming a passing negative test after its red phase** — a success marker reading RED misleads every future audit into recording a failure; name negative tests for the property they prove
 
 ## Final Rule
 

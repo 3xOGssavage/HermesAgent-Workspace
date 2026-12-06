@@ -283,3 +283,5 @@ tests exist, tests pass, no regressions.
 - **No test framework found** — skip regression check, reviewer verdict still runs
 - **Lint tools not installed** — skip that check silently, don't fail
 - **Auto-fix introduces new issues** — counts as a new failure, cycle continues
+- **Blanket `git add -A` on a dirty tree** — stage tracked updates with `git add -u` first, then add new files by name; a blind add sweeps in nested checkouts (dirs with their own .git), model blobs, and build outputs, and can hang for minutes — inspect the untracked section of `git status` before staging anything.
+- **Stale patch file will not apply** — do not hand-edit hunk counts; make the edit in the working tree, verify it, then regenerate the patch with `git diff > file.patch` so counts are computed, and re-confirm with `git apply --check`.

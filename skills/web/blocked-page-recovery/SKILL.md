@@ -111,7 +111,16 @@ look for:
   you did recover)
 - A sitemap (`/sitemap.xml`) revealing canonical URLs that may not be gated
 
-## Fake successes — routes that LIE
+## Direct API calls behind Cloudflare
+
+WAFs also front JSON APIs, not just pages. When a direct API call fails
+with HTTP 403 or Cloudflare `error code: 1010`, check the request's
+User-Agent before debugging auth: default library UAs (python-urllib,
+python-requests, reqwest without a UA) are blocked before credentials are
+even evaluated. Set a current Chrome UA string on the request and retry
+once — if 1010 becomes an auth-shaped error (401, MissingSessionID-style
+400), the block was the UA, not the key. Keep the browser UA on every
+later call to that host.
 
 These return HTTP 200 with a plausible body that is NOT the page. The script
 rejects them automatically; reject them manually too:

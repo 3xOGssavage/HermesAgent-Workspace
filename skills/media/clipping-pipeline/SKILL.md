@@ -21,18 +21,34 @@ metadata:
       (RED), then the minimal patch (GREEN): helper plus test, then
       wiring, then a same-timestamp before/after vision verdict per
       affected clip (FIXED / SAME / WORSE). SAME means the theory was
-      wrong — re-diagnose from frames instead of shipping.
-    - Write multi-line code patches as script files via write_file and run
-      them; never compose patches inside terminal -c quoting — nested
-      quoting silently corrupts the patch (wrong anchor matched, stray
+      wrong — re-diagnose from frames instead of shipping. Never shrink
+      a failing test's pattern to force GREEN — a weakened test that
+      passes hides the regression it was built to catch; fix the code
+      or the data, never the test.
+    - Write multi-line code patches AND throwaway probes as script files via write_file and run
+      them; never compose patches OR `python -c` one-liners inside terminal quoting — nested
+      quoting silently corrupts the patch or the program (wrong anchor matched, stray string terminators,
       string terminators) and each mis-fire costs a full re-render to
       discover. Read the target region first, assert anchors are unique,
       verify the generated code reads correctly before running it.
       Insert a top-level def only before a top-level def — an indented
       comment inside a function body is not module level, and the file
       dies with IndentationError pasted into the wrong scope; check the
-      anchor's column before placing the insert.
+      check the anchor's column before placing the insert. Check a
+      third-party-supplied diff with `git apply --check` before `git apply`
+      — a truncated or drifted patch fails the check safely, and a clean
+      check plus `git diff --stat` after applying proves exactly what landed.
     - If a test fails, revert and report. Never rewrite whole files.
+    - When changing any helper's return shape, update every caller plus
+      the tests atomically in the same edit — a missed early-return path
+      ships the old shape and breaks unpacking at runtime, and the
+      traceback points at the caller, not the helper. Name aliased imports
+      distinctly (`import sys as _sys`) and USE the alias everywhere inside
+      the wrapper — a bare fallback name silently resolves to the caller's
+      module global, works by accident, then breaks the moment the wrapper
+      moves. Best-effort wrappers that swallow exceptions must print the
+      traceback while being proven; silence turns a one-line naming bug
+      into a full wasted render.
   - Hard lessons from the Nov 2026 audio upgrade: new filter text must
     land inside f-strings or ffmpeg sees literal {dur}; sidechain ducking
     can shorten audio, so always lock mix length with apad plus atrim;
@@ -116,7 +132,13 @@ metadata:
   (responses adapter `_complete_responses`; xhigh/high score zero
   clips — proven twice — and 'none' is refused by the API).
   Verified end-to-end twice on unseen footage (5 scored clips,
-  all exports ffprobe-clean).
+  all exports ffprobe-clean). Go-lane rule for ANY direct HTTP call
+  (not just this provider): every request needs a fresh per-call
+  `x-opencode-session` header or the gateway returns 400
+  MissingSessionID — add it wherever headers are built. Go-lane calls
+  also need a browser User-Agent — Cloudflare answers 403 / error 1010
+  to default library UAs, so set a Chrome UA string on every direct
+  Go-lane request or the call dies before auth is even evaluated.
 
 ## When to Use
 
@@ -216,10 +238,8 @@ Review in `dashboard/index.html` opened in a browser.
   (DAY120, $250,000) clipping at the viewport edge. Sizes, colors,
   fonts untouched — taste changes (hook 92px, caption 96px) stay
   Soham's call, never bundled with defect fixes.
-- Video zooms capped (2026-11-06): join punch 1.12->1.05, keyword
-  punch + slow push 1.06->1.03 — the 6% edge crop was slicing heads
-  near frame edges at joins and hot words. Timings kept. Word pops
-  untouched.
+- Video zooms (2026-12-02): slow push 1.0->1.06 default on all styles, keyword/w-hot punch 1.06 with 2.0s gate — re-verified on m59 render with frame check; head-slicing at edges was the old 1.12 behavior, 1.06 holds. Timings kept. Word pops
+   untouched.
 
 ## Procedure
 
@@ -230,7 +250,11 @@ Review in `dashboard/index.html` opened in a browser.
    any code change, install, delete, or render — running a `--help` or
    listing a folder needs no approval, changing anything does.
 2. Start every run with `git status --short` in the live folder. Report
-   dirt, never commit it unasked.
+   dirt, never commit it unasked. Never `git add -A` here either:
+   untracked vendor builds, model caches, and render outputs would stage
+   gigabytes — stage tracked updates (`git add -u`) plus explicitly named
+   new files only, and if a killed command leaves `.git/index.lock`
+   behind, remove it and restage before doing anything else.
 3. Confirm the slug and the campaign brief (`campaigns/<slug>/brief.yaml`
    or root `brief.yaml`). If source license is unknown, stop: QC blocks it.
 4. Run one command at a time, in order: new, moments, render, qc.
@@ -362,10 +386,19 @@ Review in `dashboard/index.html` opened in a browser.
   defect, not corruption — stop re-running and fix the root cause
   (interpreter, pin, or path) instead of burning another cycle.
 - `ledger.csv` is header-only and `learn.json` is a stub. Real tracking
-  starts when real views come in.
+  starts when real views come in. `cmd_learn` also joins per-formula data:
+  `stw_log.csv` (written at render: date,slug,moment_id,formula_id,source,
+  hook_text) joined to ledger slug-sums gives per-formula outlier multiples
+  in `learn.json` (`formulas[]` + `meta`), backward compatible — extend it
+  rather than building a second tracker.
 - Music defaults to WAIT for approval. Never auto-add music to a campaign
   whose brief says wait.
-- openshorts self-host is installed (vendor/openshorts, native FastAPI + local fcntl shim, single-process only): upload + process + clips verified end-to-end. Its local-LLM moment path died with the owner-ordered Ollama removal — needs a Gemini key or a new local backend before moment-picking works again.
+- API keys live in session env only, never on disk: when a vendored tool
+  offers to save a key to its config file, decline and inject via env var
+  instead — then grep the proof/output dirs for the key prefix before
+  calling the setup done. Keys in chat history are already exposed, so
+  if one was pasted in chat, have Soham rotate it after wiring.
+- openshorts self-host is installed (vendor/openshorts, native FastAPI + local fcntl shim, single-process only): upload + process + clips verified end-to-end. Its moment-picker is provider-agnostic (llm_backend.py posts {base}/chat/completions via LLM_BASE_URL/LLM_MODEL/LLM_API_KEY) and proven on the Go lane — local LLM fully bypassed. Vision stages still degrade without a Gemini key. Any third-party OpenAI-compatible client pointed at the Go endpoint needs the same per-call x-opencode-session header treatment: gate the header on the Go base URL inside its header builder, never hardcode the session id.
 - TikTok and Instagram posting is manual from the phone until the upload
   repo arrives; agreed plan is manual for the first 2-3 weeks, then
   Postiz self-host for scheduling and posting (Docker + Postgres +
@@ -376,6 +409,10 @@ Review in `dashboard/index.html` opened in a browser.
   cache keyed on slug plus ID silently reuses a stale visual from an older,
   shorter moment, which then fails the duration gate. Any cache keyed on a
   recyclable ID has the same flaw — key on content coordinates instead.
+- Variant renders overwrite each other: re-rendering the same moment under a
+  different style writes the same filename, so copy-and-rename each wave
+  into its own folder BEFORE launching the next wave — otherwise the second
+  wave destroys the first and the re-renders were burned for nothing.
 - Future-tense talk is not an order — "I will say remove X" announces
   intent, it does not authorize deletion. Hold every removal until the
   exact list is confirmed with an explicit yes, then verify counts
@@ -385,7 +422,15 @@ Review in `dashboard/index.html` opened in a browser.
   scratch fork silently diverges from it (different bounds, different
   overlap rule), so two runs rank different blocks. Extend the skill
   script; keep one-shot probes in scratch, never second copies of
-  skill-owned tools.
+  skill-owned tools. Regression suites belong in scripts/, never in
+  scratch: scratch is pruned after ~24h idle, and a pruned suite forces
+  the next session to re-prove behavior with a full render instead of
+  running a check.
+- Never stage a vendored clone's own `.git` (or its build outputs:
+  `target/`, `node_modules/`, `dist/`) into the parent repo — record
+  the clone's SHA plus any applied patch files in the log instead, or
+  the parent history swallows thousands of foreign objects and the
+  next `git add -A` attempt turns into a gigabyte commit. Claude-gated does not mean code-locked: grep the repo for API clients (anthropic/openai/chat.completions/httpx/requests) before writing it off — several gated skills are pure markdown instructions with zero API calls, and those port to any file-capable agent via prompt with no code change. Only an actual hardcoded endpoint needs a base-URL patch.
 
 ## Verification
 
@@ -400,6 +445,12 @@ outputs and re-render clean, never ship or grade the bad file.
 - Rendered durations match the pre-render durations (ffprobe before and
   after); a changed duration means the mix chain shortened audio —
   bisect against the backup, do not ship.
+- Finish at the Shorts ceiling: 1080x1920 is all YouTube rewards for
+  Shorts, so never upscale past it — native render plus lanczos plus
+  high bitrate is the finish. AI upscalers need local models (barred),
+  so the only rescue for sub-720p sources is CapCut free Enhance at
+  1080p plus a flicker check on faces and text in motion; never gate
+  the pipeline on it.
 - `qc` says pass before anything is called done. Machine pre-check
   for renders: `vendor/reelforge-qc/clip_qc_wrap.py <slug> [--only
   <mid>]` renders then runs the 1fps strip gate
@@ -414,12 +465,42 @@ outputs and re-render clean, never ship or grade the bad file.
   every render (word-mode: group size/overlap; chunk-mode:
   CPS/dur/chars) — fail aborts pre-HyperFrames
   (`CLIP_SKIP_LINT=1` bypasses). Proven on live renders.
+- Hook-bank rotation (2026-11-30 onward): formula hooks live in `agent/hook-bank.yaml` with `scripts/hook_bank.py` as checker + picker (`bank_hook` runs FIRST with the same seen-set contract as `_moment_hook`: accept the live set, never repeat, None on no-match; `_moment_hook` stays the fallback). `hook_bank.py --check` asserts minimum actives — assert minimum counts in checks and tests, never exact counts, or every intake breaks the suite. New formula checklist: dedupe against ALL existing ids (active AND disabled) first and fold lookalikes in instead of adding; scope standalone alternation branches inside the opener branch or they match anywhere and hijack other formulas; keep the payload inside the first ~6 words of the match window — the extractor covers match start only, so fix the pattern, never widen the window; give visual-carry formulas their own lower `min_score` instead of lowering the global gate. Wire as `m.get("hook") or bank_hook(...) or _moment_hook(...)`, log every pick with formula id to `stw_log.csv` (date,slug,moment_id,formula_id,source,hook_text,duration_s) — never attribute by re-matching text later. When changing any helper's return shape, update every caller plus the tests atomically in the same edit — a missed early-return path ships the old shape and breaks unpacking at runtime. Name aliased imports distinctly (`import sys as _sys`) and USE the alias everywhere inside the wrapper — a bare fallback name silently resolves to the caller's module global, works by accident, then breaks the moment the wrapper moves. Best-effort wrappers that swallow exceptions must print the traceback while being proven; silence turns a one-line naming bug into a full wasted render. Spelling gate stays WARN-only on transcript-vocab unknowns (verify clean copy stays silent on real clips); question-family formulas need WH/modal + viewer + number-or-stakes inside the 6-word window or the gate correctly rejects them. Bank rotation is a dated queue not ad-hoc adds: intake a couple formulas per cycle, retire the weakest to keep the bank inside its cap band, rest (never delete) losers with a dated reason and a re-admission test.
+- Caption QA gate (2026-11-30, additive): `scripts/caption-qa.py <slug> [--only <mid>]` runs in the same pre-render slot and checks what lint cannot: drift vs audio (apply the render's exact `_apply_delay` first or every pre-hook word false-positives), word-mode CPS WARN>20 / FAIL>40 — karaoke highlight buys headroom over flat text — chunk mode keeps CPS<=20, flash durations <0.30s FAIL, gaps >1s FLAG, captions under the hook card FAIL, money-split fragments FAIL (leading punctuation only — leading digits are normal amounts). Calibrated m59-warns vs m1-fails; use the render's word-group builder output (post-`_merge_short_groups`), never re-derive groups with different rules. When wiring a gate script into cmd_moments/cmd_render, mirror the existing wire exactly: lazy aliased import inside try (`import os as _sys`), same exit contract (0 pass / 1 abort / warn-and-continue on infra crash), and a `CLIP_SKIP_<NAME>=1` env bypass — never a new argparse flag, never a bare module-global name.
+- Caption sourcing (2026): do not depend on CapCut auto-captions in the free pipeline — the generator is Pro-gated and free exports watermark, so a pipeline built on it stalls at export time. Pull SRT from YouTube Studio auto-subtitles (free, unlimited) or Clipchamp free captions (verify one export first), or import a CaptionX SRT — then burn in with the house style.
+- Transcript lint gate (2026-12-01): `scripts/transcript-lint.py <slug>` runs before moments are picked (phantoms, repetition loops, punctuation-only runs, wordless %, language, >1s word gaps) — FAIL blocks moments with the re-transcribe recipe, FIX normalizes then continues. Proven on live data: caught 13 true stretched-timing gaps. Short exclamations and crowd chants are not loops — guard loop flags with minimum word counts or chants false-positive every hype moment.
+- Color QC gate (free, no model): `scripts/color-check.py <render.mp4>`
+  reads ffmpeg signalstats — crushed blacks FAIL (YAVG<16), clipped
+  whites, exposure swing, and oversaturation WARN. Wired into the house
+  regression against a real render; run it after any grade, LUT, or
+  lighting change.
+- Real-views learn writer: `scripts/learn_import.py --template` prints
+  the CSV shape the owner fills from a Studio export (2 minutes);
+  `learn_import.py views.csv [--learn]` validates (numeric
+  views/earnings, slug warnings) and appends to the ledger, then
+  rebuilds learn.json through the existing join. Bad files are
+  rejected with nothing written — no API key needed anywhere.
+- Voice default: the commentary harness ships
+  `HOUSE_DEFAULT_FORMAT=reactive` and picks an owner recording first
+  (heroes), Fish path second, Edge TTS for tests only. Edge has no
+  confirmed commercial grant for monetized output, so never ship Edge
+  VO on a revenue video without written clearance; the documented
+  commercial-safe free fallback is Clipchamp TTS.
+- Loop Verify regression: re-run ALL suites every Verify cycle from the live folder with its venv python, then the bank check — committed suites first (`scripts/test_house_regression.py`, `scripts/test_hook_bank.py`, `scripts/test_transcript_lint.py`), surviving `cache/scratch/test_*_red.py` copies only as bonus, plus `scripts/hook_bank.py --check`. The suite of record lives in `scripts/`, never in scratch (pruning deletes it silently). Paste the count plus the per-suite output lines into the log entry, never a bare green claim; keep the chat reply to version plus one line. Grow scripts/test_house_regression.py as the single committed regression file — append a new numbered section per newly covered area instead of creating one test file per area, so one command proves the whole house.
+
+
 - Huashu thumbnails (2026-11-28, MIT): vendor/huashu/
   (design_lint + verify + offline + docs at pinned 5906569).
   Hook title cards at 1080x1920 with lint gate — proven legible.
 - Herk cut SOPs (2026-11-28, MIT): vendor/herk/ (cut-silences,
   cut-mistakes, short-form-edit SOPs + validators + playbook).
-  Cut + both validators proven on examples.
+  Cut + both validators proven on examples. Director-tested
+  2026-11-30 as opt-in post-pass: plan-only on word transcript
+  finds real dead air (m59: 0.76s/5.1% in hook zone), --apply on
+  a COPY renders clean (caption correct at cut, no glitch).
+  Rule: plan-only first, apply to a copy never the master, frame-check
+  the cut point, stay opt-in per clip — tightening shifts durations,
+  so never wire silence-cutting into the automatic render flow.
 - Animated diagrams (2026-11-28, Apache-2.0):
   tools/animated-diagrams/ (no node_modules — `npm ci` on first
   use; direct hyperframes CLI entry, never the extensionless shim).
@@ -427,13 +508,16 @@ outputs and re-render clean, never ship or grade the bad file.
   Vendored arch-demo re-rendered 14s diagram, verified frame.
 - Agent workspace (owner, 2026-11-28): all session work lives in
   F:/CD/Projects/Clipping/agent/ (moved from cache/scratch).
-  Ledger: single copy at agent/SETUPS.md only (owner rule).
+  Ledger: single copy at agent/SETUPS.md only (owner rule). Parallel turns append to the same logs, so read the tail before appending any version line — two tracks that don't will interleave duplicate version ranges. On collision keep both histories and declare canonical = the max; never rewrite the past to renumber. When appending YAML list items programmatically, ensure the file ends with a newline first or the new `- id:` merges into the previous line and the parser fails far from the real break — always re-parse after the write. When the YAML carries regex backslashes, write it from a script file using raw strings — hand-escaped inline strings silently double or halve backslashes and corrupt patterns; re-parse with the real loader and run the suite immediately after the write.
   The write_file/patch tools are sandboxed to the Hermes dir,
   but execute_code python is not — use execute_code for any
-  pipeline file edit instead of fragile terminal quoting.
-  If it's not in the ledger, it's not done.
+  pipeline file edit instead of fragile terminal quoting. execute_code runs Python only — shell commands go in the terminal tool, or `from hermes_tools import terminal` inside the Python block; pasting shell into the code block fails as a syntax error.
+  If it's not in the ledger, it's not done. After any scripted full-file write outside the Hermes dir, verify size and head content before the next step — one malformed write truncated agent/hook-bank.yaml to 0 bytes with no error, and git didn't track it, so dated .bak copies of every hand-built data file are the only recovery.
 - Background shells have no tty: Node CLIs that touch stdin
-  die there with exit 1 — run them foreground instead.
+  die there with exit 1 — run them foreground instead. Background
+  shells also start fresh without the session's exported secrets —
+  re-export keys inside the background command or run keyed calls
+  foreground, otherwise auth headers go out empty.
 - WSL: never rely on ~ — bare `wsl <cmd>` and `wsl bash -c`
   resolve home differently (user profile vs /root), silently
   splitting venvs and files across two homes. Pin absolute
@@ -442,6 +526,15 @@ outputs and re-render clean, never ship or grade the bad file.
   and run as a file — never nested `wsl bash -c '...'` quoting:
   Windows PATH entries with parens/spaces break it silently and
   the failure looks like a tool problem instead of a quoting one.
+- The WSL drvfs mount goes stale (repo paths vanish with 'No such
+  file' while the Windows side is intact): remount with `wsl mount
+  -t drvfs F: /mnt/f -o metadata` and retry before theorizing — a
+  dropped mount mimics deleted files.
+- Visual Studio Installer `modify --passive` detaches and reports
+  nothing — verify the workload actually landed (`ls .../VC/Tools/MSVC`)
+  instead of trusting the exit. Prefer `winget install` with `--override`
+  flags for VS components: winget runs foreground and waits, and a second
+  run resumes where the first stopped.
 - Grade frames with accurate seek (input first, -ss after): fast
   pre-input seek lands on transition/flash frames that mimic real
   defects (wash-out, wrong scene). A suspicious frame gets
@@ -457,6 +550,9 @@ outputs and re-render clean, never ship or grade the bad file.
   (6) Lengths (owner 2026-11-29): Shorts/Reels/TikTok uploads are
   45-60s, no exceptions. Long-form may be any length, mostly
   1080p 16:9.
+  (7) No local AI models, ever (owner lock 2026-11-29, strict):
+  no Ollama, no local LLM/model setups of any kind. Free cloud
+  APIs and recurring-credit services only.
 - Setup preference (owner 2026-11-29): native Windows installs first;
   Docker only when it is the sole option.
   After any install round, audit disk against the ledger before
@@ -475,7 +571,12 @@ outputs and re-render clean, never ship or grade the bad file.
   agent/, imports the vendored timeline_view); filmstrip +
   waveform at any timestamp, proven on m9's co join (caught a
   real audio dip). Human grades the strip for jumps/pops.
-- Never judge a render from one or two stills. After every render,
+- Never judge a render from one or two stills. Motion feel (eases,
+  pops, overshoot) cannot be proven by stills at all — a before/after
+  still pair that both PASS proves only no-regression, never that the
+  motion improved. Motion changes need frame sequences across the move
+  or the owner's eyes on playback; if neither is available, say the
+  feel is unverified and let the owner decide, never ship on stills.
   extract frames across the FULL clip (hook at t≈1, mid, late — every
   2-4s for short clips) and vision-check each: hook readable, caption
   fill solid (zoom the caption band), faces centered and intact
@@ -581,12 +682,34 @@ outputs and re-render clean, never ship or grade the bad file.
   stroke over a rounded semi-opaque black pill behind each caption flash
   (`background:rgba(0,0,0,.55);border-radius:20px` on `.capline`) — the pill
   carries contrast on bright footage so the stroke can stay clean.
-  captions y950-1240. Hooks are moment-specific, never the campaign
+  Merge sub-readability flashes: word groups shorter than ~0.5s render as
+  subliminal blips (proven: 3 words in 0.14s at 260 CPS) — merge them into
+  the next group (cap 6 words, inner word timing preserved) rather than
+  shipping the flash. Fast speech stays fast; only the unreadable sliver
+  goes.  captions y950-1240. Style-level geometry gate (scripts/caption-qa.py qa_style_geometry, wired into main and house regression): a style FAILS when its caption band bottom (top_px + one line-height + padding) crosses ~1400, or hook top sits under 250 — fix the style, never the gate. Right rail needs ~150px clearance for the like/comment rail; capLayer left 60 / right 150. Run the gate across every style file after any style edit, not just the house style. Hooks are moment-specific, never the campaign
   slogan repeated: `_moment_hook` scans <=6-word windows for
   stakes density, prefers windows that OPEN on a stakes word (money,
   number, win), and trims filler at both edges (leading IN/THE/AND,
   trailing THE/TO/BEING) so hooks read in under a second and never
-  trail off mid-phrase. Skips hooks already used (seen-set) and
+  trail off mid-phrase.  Formula rotation rides on top via the hook bank
+  (`agent/hook-bank.yaml` + `scripts/hook_bank.py` — run `scripts/hook_bank.py --check` for the live active/total count, it grows via intake,
+  `bank_hook` runs FIRST with the same contract (accept the live seen
+  set, never repeat, None on no-match) and `_moment_hook` is the
+  fallback — wire as `m.get("hook") or bank_hook(...) or
+  _moment_hook(...)`, validate with `scripts/hook_bank.py --check`
+  after any bank edit. bank_hook returns a (formula_id, hook_text)
+  tuple so the render can attribute each hook: log every pick to
+  `campaigns/<slug>/stw_log.csv` (date,slug,moment_id,platform,formula_id,
+  formula_name,source,hook_text,duration_s) for the per-formula learn join — never attribute by
+  re-matching text later (same return-shape / aliasing / traceback rules as code edits above apply here too). Hook formulas support per-formula overrides in the bank YAML:
+  `min_score` (visual-carry formulas like silent payoff-first and verdict-after-event
+  pass at 30 because their power is in the frame, not the text — never lower the
+  global gate for them), inline `match`/`on-screen` for bank-native formulas with no
+  vendor entry, and `veto` regexes that skip weak openers.  Question-family formulas
+  need WH/modal + viewer + number-or-stakes inside the 6-word window or the extractor
+  drops the payload and the gate correctly rejects them.
+  When authoring a new formula: dedupe against ALL existing ids (active and disabled) first — fold lookalikes into the old entry instead of adding. Scope standalone alternation branches inside the opener branch or they match anywhere and hijack other formulas. The extractor window covers the match start only, so the payload must sit inside the first ~6 words — fix the pattern, never widen the window. Assert minimum active counts in checks and tests, never exact counts, or every intake breaks the suite. Spelling gate stays WARN-only (transcript-vocab unknowns); verify on real clips that clean copy stays silent. Names gate runs inside caption-qa on top of the spelling gate: hallucinated proper nouns (absent from transcript vocab/allowlist) FAIL, money amounts that do not match transcript digits FAIL; spelling alone stays WARN-only. The allowlist is transcript-derived at render time, so there is no maintenance file to keep in sync. Bank rotation is a dated queue, not ad-hoc adds: intake at most a couple formulas per cycle, retire the weakest to keep the bank inside its cap band, rest (never delete) losers with a dated reason and a re-admission test, and prefer visual-carry formulas with per-formula min_score over lowering the global gate for everyone.
+  the moment; never bypass the seen-set. Skips hooks already used (seen-set) and
   penalizes ad-read windows (sponsor/promo/QR copy) so an ad read
   never becomes the hook. Fallback order is moment-first: unseen moment
   windows outrank the campaign slogan — the slogan is the last resort
@@ -608,9 +731,7 @@ outputs and re-render clean, never ship or grade the bad file.
 - One static crop per clip is not subject focus, and slicing into
   tracking chunks IS the fix when done with hysteresis: 2.5s chunk centers, hold unless the face moved >0.08 of frame width, re-center every chunk for huge close-up faces — this holds moving subjects better than any single anchor (verified by frame audit on re-rendered clips). Crop each timeline PART once from its own anchor — cold-open
   seconds on the cold-open face, remainder on the main anchor — then
-  concat (details in references/cold-open.md). Video zoom is capped
-  in code (join punch <=1.05, keyword/slow push <=1.03 — the old 1.06+
-  punches sliced heads at frame edges); word pops (1.1) and caption
+  concat (details in references/cold-open.md). Video zoom is 1.0->1.06 slow push default with 1.06 keyword punch (2.0s gate) — re-verified 2026-12-02; the old 1.12 punches sliced heads at frame edges); word pops (1.1) and caption
   active scale (1.25) are text-only and untouched. Timings kept.
 - Ship rule: 7+ posts, below 7 gets fixed or cut. No sentimentality.
 - Cold-open frame must contain speech within ~0.8s or captions visibly
@@ -624,10 +745,20 @@ outputs and re-render clean, never ship or grade the bad file.
 - MrBeast native first frames carry almost NO text overlay — hooks are visual
   (face + gesture + big prop + money). Our burned hook title is agency style,
   correct for clipping reposts; keep it short and never truncate mid-phrase.
+- House style is settled by blind A/B, not taste: maximalist (ALL-CAPS,
+  keyword highlight, word pop) beats restraint 6/6 on muted readability
+  while restraint wins premium feel 6/6 — so maximalist stays the default
+  for muted-first Shorts. Restraint's real weakness is chunk timing, which
+  strands half-phrases on screen mid-chunk. Test any future style challenger
+  the same way: YAML-only variant, same 3 clips, same-timestamp pairs,
+  neutral LEFT/RIGHT verdicts, ship only on readability wins.
 
 ## Taste Rubric (Nov 2026 — every clip, every niche, no exceptions)
 
 1. First frame alone explains the video (muted test). Face/proof/prop.
+   The swipe decision lands at or before 1s: open on the strongest shot
+   and hold it while line 1 lands (median first cut ~2.6s in top Shorts),
+   then speed up — never cut every 0.5s from frame 0.
 2. Hook line: stakes + reward, <=12 words, unique to THIS clip —
    stamping one slogan on every clip kills suspense; each hook must
    carry its own moment's payoff.
