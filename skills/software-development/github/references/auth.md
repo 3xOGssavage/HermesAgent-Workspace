@@ -5,6 +5,8 @@ This skill sets up authentication so the agent can work with GitHub repositories
 - **`git` (always available)** — uses HTTPS personal access tokens or SSH keys
 - **`gh` CLI (if installed)** — richer GitHub API access with a simpler auth flow
 
+For an approved one-file workflow upload, check whether the current chat's already-connected GitHub tool has a verified write precedent in the exact target repository before suggesting a CLI install or new credentials. Missing `gh` or a missing write tool in a sibling chat is not proof that no approved route exists. Read access, a configured Git credential helper, and a tool schema alone do not prove workflow write access. A prior successful write is evidence for the route, not consent to use it again or proof the permission still exists. If the approval named the other agent, confirm the switch of route with the owner. Keep tokens in their owning connection; never relay them or use a write as an auth probe without the exact upload approval. If the task bars raw credential access, do not invoke `git credential fill` to obtain a token for a metadata read, even if captured only in a shell variable and never printed. Use the already authenticated GitHub connector, signed-in UI, or an already authorized CLI that handles its own login. Report unexpected raw credential access separately from verified repo changes; access alone is not evidence of disclosure.
+
 ## Detection Flow
 
 When a user asks you to work with GitHub, run this check first:

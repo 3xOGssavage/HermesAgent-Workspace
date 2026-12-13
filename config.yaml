@@ -2557,8 +2557,11 @@ loops:
 approvals:
   destructive_slash_confirm: false
 command_allowlist:
+  - cua:click:background
   - cua:click:foreground
   - cua:focus_app:background
   - cua:key:background
   - cua:set_value:background
+  - cua:type:background
+  - cua:type:foreground
   - script execution via -e/-c flag

@@ -37,7 +37,7 @@ Every reply to Soham. Any summary, comparison, inventory, or status. Load before
 - One idea per line. Leave a blank line before and after each box.
 - Match reply length to the weight of the ask: a one-line question gets a one-line answer, finished work gets a short report of what changed, what is verified, and what is left, never a replay of the whole process. No filler openers, no restating the request, no re-summarizing what was already said.
 - Write paths the way the owner reads them: native form with forward slashes (F:/CD/Projects), never spelled-out letter by letter and never backslash-escaped, because the spelled form is unreadable to a non-coder.
-- When the owner asks how much is done / what is left / what we were doing, re-measure live in the same turn (vault HEAD + tree, diary/notebook counts, pending queue count, both box sizes) and answer from those reads with Done list, Left list in locked order, and one next action — because quoting yesterday's counts misses overnight arrivals and breaks trust with a non-coder who cannot re-check.
+- When asked how much is done or what is left, refresh the current project's decisive artifacts and counts in the same turn. Lead with what is verified, what remains in order, and one next action. Tie any fraction to a named outcome; checkpoint count is not a percentage of effort or of an open-ended goal. Check vault state, pending counts and box sizes only when the question is about them, because unrelated measurements slow the answer without verifying the project.
 
 ## Procedure
 

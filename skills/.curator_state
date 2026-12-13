@@ -1,9 +1,9 @@
 {
-  "last_report_path": "F:\\CD\\Hermes Agent\\logs\\curator\\20261203-121859",
-  "last_run_at": "2026-12-03T12:18:59.833427+00:00",
-  "last_run_duration_seconds": 5.108317,
-  "last_run_summary": "auto: 1 archived; llm: skipped (consolidation off)",
+  "last_report_path": "F:\\CD\\Hermes Agent\\logs\\curator\\20261210-125014",
+  "last_run_at": "2026-12-10T12:50:14.949988+00:00",
+  "last_run_duration_seconds": 3.090222,
+  "last_run_summary": "auto: 1 marked stale, 1 reactivated; llm: skipped (consolidation off)",
   "last_run_summary_shown_at": null,
   "paused": false,
-  "run_count": 6
+  "run_count": 7
 }
